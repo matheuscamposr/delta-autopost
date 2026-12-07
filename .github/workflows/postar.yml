@@ -1,4 +1,4 @@
-name: .github/workflows/postar.yml
+name: Postar no Instagram
 
 on:
   schedule:
