@@ -1,0 +1,83 @@
+name: Postar no Instagram
+
+on:
+  schedule:
+    # 14:30 UTC = 11:30 em Brasília, todos os dias.
+    # O robô decide o conteúdo: carro, dica (quarta), data comemorativa ou descanso (domingo).
+    - cron: "30 14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Só simular (não publica)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: postar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-montserrat
+          pip install -q -r requirements.txt
+
+      - name: Preparar post do dia
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python rodar.py preparar
+
+      - name: Hospedar imagens (branch midia)
+        if: hashFiles('publicar/plano.json') != ''
+        run: |
+          set -e
+          DEST="$RUNNER_TEMP/midia"
+          mkdir -p "$DEST/${{ github.run_id }}"
+          cp publicar/*.jpg "$DEST/${{ github.run_id }}/"
+          cd "$DEST"
+          git init -q -b midia
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add . && git commit -qm "midia ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" midia
+          sleep 20
+
+      - name: Publicar
+        if: hashFiles('publicar/plano.json') != ''
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          MIDIA_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/midia/${{ github.run_id }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python rodar.py publicar
+
+      - name: Salvar histórico
+        if: hashFiles('publicar/plano.json') != '' && !inputs.dry_run
+        run: |
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add estado.json
+          git diff --cached --quiet || git commit -qm "post $(date +%F)"
+          git push -q
+
+      - name: Guardar artes geradas
+        if: always() && hashFiles('publicar/plano.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: post-${{ github.run_id }}
+          path: publicar/
+          retention-days: 14

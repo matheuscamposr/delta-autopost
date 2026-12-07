@@ -1,0 +1,23 @@
+name: Verificar conexão com o Instagram
+
+# Roda toda segunda de manhã. Se o token parar de funcionar,
+# a execução fica vermelha e o GitHub avisa por e-mail.
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # segunda 08:00 em Brasília
+  workflow_dispatch:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Conferir token e conta
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python -c "import instagram; print(instagram.verificar())"
