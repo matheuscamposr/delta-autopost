@@ -98,7 +98,8 @@ def test_api():
 def test_calendario():
     est = {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": []}
     assert agenda.tipo_do_dia(est, date(2026, 12, 25))[0] == "festa"       # Natal (sexta)
-    assert agenda.tipo_do_dia(est, date(2026, 12, 9))[0] == "dica"         # quarta
+    assert agenda.tipo_do_dia(est, date(2026, 12, 9))[0] == "dica"         # quarta (semana par)
+    assert agenda.tipo_do_dia(est, date(2026, 12, 16))[0] == "veiculo"     # quarta seguinte: carro
     assert agenda.tipo_do_dia(est, date(2026, 12, 13))[0] == "nada"        # domingo comum
     assert agenda.tipo_do_dia(est, date(2026, 12, 8))[0] == "veiculo"      # terça
     t, f = agenda.tipo_do_dia(est, date(2027, 5, 9))                       # Dia das Mães (domingo)

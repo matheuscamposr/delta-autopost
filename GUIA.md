@@ -5,9 +5,9 @@ Depois de configurado, o robô roda sozinho **todo dia às 11h30** e decide o co
 | Dia | O que posta |
 |---|---|
 | Data comemorativa | Post + Story de comemoração (tem prioridade, inclusive no domingo) |
-| Quarta-feira | Carrossel de **Dica Delta** (rodízio de 12 dicas) |
+| Demais dias (seg a sáb) | **Carro do estoque** (carrossel + Story): é a prioridade |
+| Quarta-feira, a cada 15 dias | Carrossel de **Dica Delta** (rodízio de 12 dicas). Também entra se não houver carro para postar |
 | Domingo | Nada, a não ser data comemorativa |
-| Demais dias | Carro do estoque (carrossel + Story) |
 
 **Datas incluídas:** Ano Novo, Carnaval, Páscoa, Tiradentes, Dia do Trabalhador, Dia das Mães, Dia do Motorista (25/7), Dia dos Pais, aniversário de Contagem (30/8), Independência, Dia do Cliente (15/9), Dia das Crianças, aniversário de BH (12/12), Natal e Réveillon (31/12). As datas móveis (Carnaval, Páscoa, Dia das Mães/Pais) são calculadas sozinhas todo ano.
 
@@ -111,7 +111,7 @@ Pronto. A partir daí o robô posta sozinho todo dia, e toda segunda de manhã c
 | Quero mudar... | Onde |
 |---|---|
 | Horário | `.github/workflows/postar.yml`, linha `cron` (horário em UTC: Brasília + 3h) |
-| Dia da dica / dia de descanso | `agenda.py` → `DIAS_DICA` e `DIAS_DESCANSO` (0 = segunda … 6 = domingo) |
+| Dia da dica / dia de descanso | `agenda.py` → `DIA_DICA`, `dia_de_dica()` e `DIAS_DESCANSO` (0 = segunda … 6 = domingo) |
 | Textos das dicas, criar novas | `conteudo.py` → lista `DICAS` |
 | Datas comemorativas e mensagens | `conteudo.py` → `datas_festivas()` |
 | Cores de cada data (ex.: Natal vermelho) | `arte_conteudo.py` → `TEMAS` |

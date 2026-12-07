@@ -239,7 +239,7 @@ def datas_festivas(ano: int) -> dict[date, dict]:
     for dia, (id_, titulo, msg, leg) in datas.items():
         fmt = {"ano": ano, "prox": ano + 1}
         titulo, msg, leg = titulo.format(**fmt), msg.format(**fmt), leg.format(**fmt)
-        out[dia] = {"id": f"{id_}-{ano}", "tema": id_, "titulo": titulo, "mensagem": msg,
+        out[dia] = {"id": f"{id_}-{ano}", "tema": id_, "data": dia.isoformat(), "titulo": titulo, "mensagem": msg,
                     "legenda": f"{leg}{RODAPE}\n\n{TAGS_DATA}"}
     return out
 

@@ -2,7 +2,7 @@
 
 Calendário (ver agenda.py):
   data comemorativa -> post + story de comemoração (inclusive domingo)
-  quarta-feira      -> carrossel de dica
+  quarta, a cada 15 dias -> carrossel de dica (ou quando não houver carro para postar)
   domingo           -> nada (a não ser data comemorativa)
   demais dias       -> carro do estoque (carrossel + story)
 
@@ -48,6 +48,16 @@ def _salvar_plano(plano: dict) -> None:
     PLANO.write_text(json.dumps(plano, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _preparar_dica(item: dict) -> int:
+    slides = gerar_dica(item, PASTA)
+    legenda = conteudo.legenda_dica(item)
+    (PASTA / "legenda.txt").write_text(legenda, encoding="utf-8")
+    _salvar_plano({"tipo": "dica", "id": item["id"], "slides": [p.name for p in slides],
+                   "story": None, "legenda": legenda})
+    print(f"Dica: {item['titulo']} ({len(slides)} slides)")
+    return 0
+
+
 def preparar() -> int:
     estado = agenda.carregar_estado()
     tipo, item = agenda.tipo_do_dia(estado, hoje())
@@ -67,21 +77,16 @@ def preparar() -> int:
         return 0
 
     if tipo == "dica":
-        slides = gerar_dica(item, PASTA)
-        legenda = conteudo.legenda_dica(item)
-        (PASTA / "legenda.txt").write_text(legenda, encoding="utf-8")
-        _salvar_plano({"tipo": "dica", "id": item["id"], "slides": [p.name for p in slides],
-                       "story": None, "legenda": legenda})
-        print(f"Dica: {item['titulo']} ({len(slides)} slides)")
-        return 0
+        return _preparar_dica(item)
 
     # veículo
     estoque = listar_estoque()
     print(f"Estoque: {len(estoque)} veículos")
     esc = agenda.escolher(estoque, estado, hoje())
     if not esc:
-        print("Nenhum veículo elegível hoje.")
-        return 0
+        print("Nenhum veículo elegível hoje: posta uma dica no lugar.")
+        PASTA.mkdir(parents=True, exist_ok=True)
+        return _preparar_dica(agenda.proxima_dica(estado))
     v = detalhar(esc.veiculo)
     print(f"Escolhido: {v.titulo} {v.ano} {v.preco_fmt} (motivo: {esc.motivo})")
     slides = gerar_carrossel(v, PASTA, selo=esc.selo)

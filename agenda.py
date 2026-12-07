@@ -30,8 +30,14 @@ class Escolha:
 
 # ---------------------------------------------------------------- calendário
 # 0=segunda ... 6=domingo
-DIAS_DICA = {2}        # quarta-feira: dica
+# Carros são a prioridade. Dica é secundária: só numa quarta-feira a cada 15 dias
+# (semanas pares do ano) ou quando não houver carro para postar.
+DIA_DICA = 2           # quarta-feira
 DIAS_DESCANSO = {6}    # domingo: só posta se for data comemorativa
+
+
+def dia_de_dica(dia: date) -> bool:
+    return dia.weekday() == DIA_DICA and dia.isocalendar()[1] % 2 == 0
 
 
 def tipo_do_dia(estado: dict, hoje: date | None = None) -> tuple[str, dict | None]:
@@ -43,7 +49,7 @@ def tipo_do_dia(estado: dict, hoje: date | None = None) -> tuple[str, dict | Non
         return "festa", festa
     if hoje.weekday() in DIAS_DESCANSO:
         return "nada", None
-    if hoje.weekday() in DIAS_DICA:
+    if dia_de_dica(hoje):
         return "dica", proxima_dica(estado)
     return "veiculo", None
 
