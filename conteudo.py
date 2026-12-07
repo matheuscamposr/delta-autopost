@@ -188,13 +188,6 @@ def _n_domingo(ano: int, mes: int, n: int) -> date:
     return d + timedelta(weeks=n - 1)
 
 
-def _ultima_sexta_nov(ano: int) -> date:
-    """Black Friday: sexta-feira depois da quarta quinta-feira de novembro."""
-    d = date(ano, 11, 1)
-    d += timedelta(days=(3 - d.weekday()) % 7)  # primeira quinta
-    return d + timedelta(weeks=3, days=1)
-
-
 def datas_festivas(ano: int) -> dict[date, dict]:
     p = _pascoa(ano)
     datas = {
@@ -232,9 +225,6 @@ def datas_festivas(ano: int) -> dict[date, dict]:
         date(ano, 10, 12): ("criancas", "Feliz Dia das Crianças!", "Que nunca falte alegria nessa viagem!",
                             "🎈 Feliz Dia das Crianças! Que a alegria dos pequenos acompanhe todas as "
                             "viagens em família."),
-        _ultima_sexta_nov(ano): ("black-friday", "Black Friday Delta", "Condições especiais no nosso estoque!",
-                                 "🖤 É Black Friday na Delta! Venha conferir as condições especiais do nosso "
-                                 "estoque. Chame no WhatsApp e garanta o seu!"),
         date(ano, 12, 12): ("bh", "Parabéns, Belo Horizonte!", "Uma cidade que a gente ama.",
                             "🏙️ Parabéns, BH! Uma cidade que a gente ama e onde temos orgulho de "
                             "atender nossos clientes."),

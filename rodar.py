@@ -90,6 +90,7 @@ def preparar() -> int:
     if esc.motivo == "baixou":
         legenda = "🔥 BAIXOU O PREÇO!\n\n" + legenda
     (PASTA / "legenda.txt").write_text(legenda, encoding="utf-8")
+    print(f"Legenda: {'IA (Claude)' if origem == 'ia' else 'modelo pronto (sem custo)'}")
     _salvar_plano({
         "tipo": "veiculo", "id": v.id, "veiculo": v.to_dict(), "motivo": esc.motivo, "selo": esc.selo,
         "chamada_story": esc.chamada_story, "slides": [p.name for p in slides], "story": "story.jpg",

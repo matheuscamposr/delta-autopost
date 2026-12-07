@@ -135,7 +135,6 @@ def gerar_dica(dica: dict, pasta: Path) -> list[Path]:
 TEMAS = {
     # tema: (fundo, destaque, cores dos confetes)
     "natal": ((120, 18, 30), C["amarelo"], [(255, 255, 255), (255, 196, 0), (40, 140, 70)]),
-    "black-friday": ((12, 12, 14), C["amarelo"], [(255, 196, 0), (90, 90, 90)]),
     "_padrao": (C["azul"], C["amarelo"], [(255, 196, 0), (255, 255, 255), (24, 72, 170)]),
 }
 

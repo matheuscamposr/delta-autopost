@@ -9,7 +9,7 @@ Depois de configurado, o robô roda sozinho **todo dia às 11h30** e decide o co
 | Domingo | Nada, a não ser data comemorativa |
 | Demais dias | Carro do estoque (carrossel + Story) |
 
-**Datas incluídas:** Ano Novo, Carnaval, Páscoa, Tiradentes, Dia do Trabalhador, Dia das Mães, Dia do Motorista (25/7), Dia dos Pais, aniversário de Contagem (30/8), Independência, Dia do Cliente (15/9), Dia das Crianças, Black Friday, aniversário de BH (12/12), Natal e Réveillon (31/12). As datas móveis (Carnaval, Páscoa, Dia das Mães/Pais, Black Friday) são calculadas sozinhas todo ano.
+**Datas incluídas:** Ano Novo, Carnaval, Páscoa, Tiradentes, Dia do Trabalhador, Dia das Mães, Dia do Motorista (25/7), Dia dos Pais, aniversário de Contagem (30/8), Independência, Dia do Cliente (15/9), Dia das Crianças, aniversário de BH (12/12), Natal e Réveillon (31/12). As datas móveis (Carnaval, Páscoa, Dia das Mães/Pais) são calculadas sozinhas todo ano.
 
 Para ver a programação dos próximos dias: `python rodar.py calendario 30`.
 

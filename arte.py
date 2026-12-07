@@ -171,7 +171,7 @@ def capa(v: Veiculo, selo: str | None = None) -> Image.Image:
     d.rectangle((0, 1120, W, H), fill=C["azul"])
     d.rectangle((0, H - 14, W, H), fill=C["amarelo"])
     d.text((56, 1146), "POR APENAS", font=fonte("bold", 28), fill=(190, 205, 235))
-    f_preco = fonte_que_cabe(v.preco_fmt, "black", 112, 600)
+    f_preco = fonte_que_cabe(v.preco_fmt, "black", 104, 540)
     d.text((52, 1176), v.preco_fmt, font=f_preco, fill=C["amarelo"])
 
     d.text((W - 56, 1160), "Chame no WhatsApp", font=fonte("bold", 28), fill=C["branco"], anchor="ra")
