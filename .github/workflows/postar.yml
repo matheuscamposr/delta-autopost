@@ -3,7 +3,7 @@ name: Postar no Instagram
 on:
   schedule:
     # 14:30 UTC = 11:30 em Brasília, todos os dias.
-    # O robô decide o conteúdo: carro, dica (quarta), data comemorativa ou descanso (domingo).
+    # O robô decide o conteúdo: carro (prioridade), dica (quarta, a cada 15 dias), data comemorativa ou descanso (domingo).
     - cron: "30 14 * * *"
   workflow_dispatch:
     inputs:
@@ -11,6 +11,14 @@ on:
         description: "Só simular (não publica)"
         type: boolean
         default: false
+      data:
+        description: "Testar outra data (AAAA-MM-DD). Com data preenchida, sempre só simula."
+        type: string
+        default: ""
+
+env:
+  HOJE: ${{ inputs.data }}
+  SIMULAR: ${{ (inputs.dry_run || format('{0}', inputs.data) != '') && '1' || '0' }}
 
 concurrency:
   group: postar
@@ -62,11 +70,11 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           MIDIA_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/midia/${{ github.run_id }}
-          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          DRY_RUN: ${{ env.SIMULAR }}
         run: python rodar.py publicar
 
       - name: Salvar histórico
-        if: hashFiles('publicar/plano.json') != '' && !inputs.dry_run
+        if: hashFiles('publicar/plano.json') != '' && env.SIMULAR == '0'
         run: |
           git config user.name "delta-bot"
           git config user.email "delta-bot@users.noreply.github.com"
