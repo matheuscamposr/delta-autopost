@@ -91,8 +91,23 @@
       "motivo": "novo",
       "preco": 30900.0,
       "post_id": "18118098149156732"
+    },
+    {
+      "data": "2026-12-08",
+      "tipo": "dica",
+      "id": "fipe",
+      "extra": true,
+      "programado": "teste-2026-12-08-dica",
+      "post_id": "18082662389753547",
+      "story_id": "18134314409476485"
     }
   ],
-  "dicas": [],
-  "festas": []
+  "dicas": [
+    "fipe"
+  ],
+  "festas": [],
+  "extras_feitos": [
+    "teste-2026-12-08-dica"
+  ],
+  "stories": {}
 }
