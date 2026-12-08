@@ -1,0 +1,6 @@
+[
+  {"id": "teste-2026-12-08-dica", "quando": "2026-12-08 14:00", "tipo": "dica", "dica": "fipe"},
+  {"id": "teste-2026-12-08-story-carro-1", "quando": "2026-12-08 15:30", "tipo": "story_carro"},
+  {"id": "teste-2026-12-08-story-dica", "quando": "2026-12-08 17:00", "tipo": "story_dica", "dica": "economia"},
+  {"id": "teste-2026-12-08-story-carro-2", "quando": "2026-12-08 18:30", "tipo": "story_carro"}
+]

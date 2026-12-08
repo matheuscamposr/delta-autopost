@@ -118,7 +118,41 @@ def test_calendario():
     print("calendario ok")
 
 
+def test_pendencias():
+    from datetime import datetime
+    import pendencias as P
+    import rodar
+    brt = P.BRT
+    est = {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": [],
+           "extras_feitos": [], "stories": {}}
+    progs = [{"id": "x1", "quando": "2026-12-08 14:00", "tipo": "dica", "dica": "fipe"},
+             {"id": "x2", "quando": "2026-12-08 18:30", "tipo": "story_carro"}]
+    t = lambda s: datetime.fromisoformat(s).replace(tzinfo=brt)
+    assert not P.diario_pendente(est, t("2026-12-08 11:00"))                 # antes das 11h30
+    assert P.diario_pendente(est, t("2026-12-08 11:37"))
+    est["historico"].append({"data": "2026-12-08", "id": "1"})               # post do dia feito
+    assert not P.diario_pendente(est, t("2026-12-08 15:00"))
+    assert [p["id"] for p in P.extras_pendentes(est, progs, t("2026-12-08 13:59"))] == []
+    assert [p["id"] for p in P.extras_pendentes(est, progs, t("2026-12-08 14:07"))] == ["x1"]
+    assert [p["id"] for p in P.extras_pendentes(est, progs, t("2026-12-08 19:07"))] == ["x1", "x2"]
+    assert [p["id"] for p in P.extras_pendentes(est, progs, t("2026-12-08 21:00"))] == ["x2"]  # x1: >6h
+    # registrar um extra não conta como post do dia e não repete
+    est2 = {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": [],
+            "extras_feitos": [], "stories": {}}
+    rodar._registrar({"tipo": "dica", "id": "fipe", "programado": "x1"}, est2, "p", "s")
+    assert est2["extras_feitos"] == ["x1"] and est2["dicas"] == ["fipe"]
+    assert P.diario_pendente(est2, t("2026-12-08 14:37"))
+    assert [p["id"] for p in P.extras_pendentes(est2, progs, t("2026-12-08 19:07"))] == ["x2"]
+    # story de carro: não repete o carro do feed de hoje nem o já escolhido
+    est3 = {"postados": {"1": {"data": "2026-12-08", "preco": 1}}, "stories": {}}
+    v = agenda.escolher_story([carro(1), carro(2)], est3, date(2026, 12, 8))
+    assert v.id == "2"
+    assert agenda.escolher_story([carro(1), carro(2)], est3, date(2026, 12, 8), {"2"}) is None
+    print("pendencias ok")
+
+
 if __name__ == "__main__":
     test_agenda()
     test_api()
     test_calendario()
+    test_pendencias()

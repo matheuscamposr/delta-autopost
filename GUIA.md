@@ -13,6 +13,23 @@ Depois de configurado, o robô roda sozinho **todo dia às 11h30** e decide o co
 
 Para ver a programação dos próximos dias: `python rodar.py calendario 30`.
 
+**Como o robô acorda:** a cada 30 minutos, das 10h07 às 20h37. Em cada vez ele confere se há algo na hora (o post do dia, a partir das 11h30, e os extras programados); se não houver, termina em segundos. Assim, mesmo que o GitHub atrase ou pule um horário, o próximo resolve, e nunca sai post do dia em dobro.
+
+**Posts extras com horário marcado** ficam em `programados.json` (edite pelo GitHub, no lápis ✏️):
+
+```json
+[
+  {"id": "dica-fipe-08-12", "quando": "2026-12-08 14:00", "tipo": "dica", "dica": "fipe"},
+  {"id": "story-carro-08-12", "quando": "2026-12-08 15:30", "tipo": "story_carro"},
+  {"id": "story-dica-08-12", "quando": "2026-12-08 17:00", "tipo": "story_dica", "dica": "economia"}
+]
+```
+
+- `id`: um nome único (não repita). `quando`: data e hora de Brasília.
+- `tipo`: `dica` (carrossel + story), `story_dica` (só story) ou `story_carro` (story de um carro do estoque escolhido pelo robô).
+- Ids das dicas: documentacao, financiamento, test-drive, troca, pneus, economia, primeiro-carro, revisao, utilitario, fipe, viagem, seguro.
+- Sai na primeira vez que o robô acordar depois do horário (até 30 min depois, normalmente). Se passar 6 horas sem conseguir, é descartado.
+
 Nos dias de carro, o robô:
 
 1. Lê o estoque do site deltaveiculosbh.com.br.

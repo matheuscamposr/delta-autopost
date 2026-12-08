@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from arte import _pill, fonte, logo_altura
+from arte import _pill, fonte, fonte_que_cabe, logo_altura
 from config import ARTE_ALTURA as H, ARTE_LARGURA as W, CORES as C, LOJA
 
 
@@ -131,6 +131,51 @@ def cta_geral(titulo="Precisa de ajuda para escolher?") -> Image.Image:
            fill=C["azul"], anchor="mm")
     d.text((W // 2, by + 200), LOJA["endereco"], font=fonte("regular", 32), fill=(200, 212, 240), anchor="mm")
     d.text((W // 2, by + 250), "deltaveiculosbh.com.br", font=fonte("bold", 32), fill=C["branco"], anchor="mm")
+    return img.convert("RGB")
+
+
+def story_dica(dica: dict, chamada: str = "DICA RÁPIDA") -> Image.Image:
+    """Story vertical (1080x1920) com a dica resumida em cartões numerados."""
+    SW, SH = 1080, 1920
+    img = _gradiente(SW, SH, (24, 72, 170), (8, 24, 70))
+    lay = _camada(img)
+    ImageDraw.Draw(lay).ellipse((SW - 520, -200, SW + 300, 560), fill=(255, 196, 0, 60))
+    _colar_desfocado(img, lay, 60)
+    d = ImageDraw.Draw(img)
+
+    f_pill = fonte("black", 40)
+    _pill(d, 70, 250, chamada, f_pill, C["amarelo"], C["azul"], pad=(30, 14))
+    _lampada(d, SW - 190, 330, 70)
+    y = texto_bloco(d, (70, 420), dica["titulo"], "black", 92, SW - 140, C["branco"], max_linhas=3,
+                    entre=1.1)
+    d.rectangle((70, y + 24, 190, y + 34), fill=C["amarelo"])
+    y += 80
+
+    f_t, f_x = fonte("bold", 44), fonte("regular", 32)
+    limite = 1540
+    for n, (titulo, texto) in enumerate(dica["itens"], start=1):
+        linhas = quebrar(texto, f_x, SW - 140 - 170)[:2]
+        alt = 70 + 44 * len(linhas) + 30
+        if y + alt > limite:
+            break
+        lay = _camada(img)
+        ImageDraw.Draw(lay).rounded_rectangle((70, y, SW - 70, y + alt), 30, fill=(255, 255, 255, 26),
+                                              outline=(255, 255, 255, 60), width=2)
+        img.alpha_composite(lay)
+        d = ImageDraw.Draw(img)
+        d.ellipse((100, y + 28, 170, y + 98), fill=C["amarelo"])
+        d.text((135, y + 63), str(n), font=fonte("black", 40), fill=C["azul"], anchor="mm")
+        d.text((200, y + 26), titulo, font=fonte_que_cabe(titulo, "bold", 44, SW - 300), fill=C["branco"])
+        ty = y + 86
+        for l in linhas:
+            d.text((200, ty), l, font=f_x, fill=(205, 218, 245))
+            ty += 44
+        y += alt + 22
+
+    d.text((SW // 2, 1610), "Dúvidas? Chame no WhatsApp", font=fonte("bold", 42), fill=C["branco"], anchor="mm")
+    d.text((SW // 2, 1680), LOJA["whatsapp"], font=fonte("black", 60), fill=C["amarelo"], anchor="mm")
+    lg = _logo_caixa(64)
+    img.alpha_composite(lg, ((SW - lg.width) // 2, 1745))
     return img.convert("RGB")
 
 

@@ -76,7 +76,8 @@ def carregar_estado() -> dict:
     estado = {}
     if ESTADO.exists():
         estado = json.loads(ESTADO.read_text(encoding="utf-8"))
-    for k, v in {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": []}.items():
+    for k, v in {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": [],
+                 "extras_feitos": [], "stories": {}}.items():
         estado.setdefault(k, v)
     return estado
 
@@ -121,6 +122,29 @@ def escolher(estoque: list[Veiculo], estado: dict, hoje: date | None = None) -> 
         v = min(antigos, key=lambda v: postados[v.id]["data"])
         return Escolha(v, "repost", None, "AINDA DÁ TEMPO")
     return None
+
+
+DIAS_STORY = 14  # o mesmo carro não volta aos stories antes disso
+
+
+def escolher_story(estoque: list[Veiculo], estado: dict, hoje: date | None = None,
+                   excluir: set | None = None) -> Veiculo | None:
+    """Carro para story de destaque: de preferência um que ainda não apareceu no feed."""
+    hoje = hoje or date.today()
+    excluir = excluir or set()
+    st, postados = estado.get("stories", {}), estado["postados"]
+    hoje_iso = hoje.isoformat()
+    elegiveis = [v for v in estoque if 0 < v.preco <= PRECO_MAX and v.foto_capa and v.id not in excluir
+                 and (v.id not in st or _dias(st[v.id], hoje) >= DIAS_STORY)
+                 and postados.get(v.id, {}).get("data") != hoje_iso]  # não repete o carro do feed de hoje
+    if not elegiveis:
+        return None
+    fora_do_feed = [v for v in elegiveis if v.id not in postados]
+    pool = fora_do_feed or elegiveis
+    # sorteio (repetível no mesmo dia) para variar marcas e faixas de preço
+    import random
+    pool = sorted(pool, key=lambda v: v.id)
+    return random.Random(f"{hoje_iso}-{len(st)}-{len(excluir)}").choice(pool)
 
 
 def registrar_estoque(estoque: list[Veiculo], estado: dict, hoje: date | None = None) -> None:
