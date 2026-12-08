@@ -60,10 +60,14 @@ def _preparar_dica(item: dict) -> int:
 
 def preparar() -> int:
     estado = agenda.carregar_estado()
-    tipo, item = agenda.tipo_do_dia(estado, hoje())
-    print(f"{hoje()} -> {tipo}")
     if PASTA.exists():
         shutil.rmtree(PASTA)
+    # o workflow roda em dois horários (o 2º é reserva): se já postou hoje, não posta de novo
+    if any(h.get("data") == hoje().isoformat() for h in estado["historico"]):
+        print(f"{hoje()}: já houve post hoje, nada a fazer.")
+        return 0
+    tipo, item = agenda.tipo_do_dia(estado, hoje())
+    print(f"{hoje()} -> {tipo}")
 
     if tipo == "nada":
         print("Dia de descanso, nada para postar.")
