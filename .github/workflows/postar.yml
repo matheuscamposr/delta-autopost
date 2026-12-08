@@ -2,11 +2,12 @@ name: Postar no Instagram
 
 on:
   schedule:
-    # 14:30 UTC = 11:30 em Brasília, todos os dias.
-    # O robô decide o conteúdo: carro (prioridade), dica (quarta, a cada 15 dias), data comemorativa ou descanso (domingo).
-    - cron: "30 14 * * *"
-    # Reserva: o GitHub às vezes atrasa ou pula o agendamento. Se já postou no dia, este não faz nada.
-    - cron: "0 17 * * *"
+    # O robô acorda a cada 30 minutos, das 10h07 às 20h37 (horário de Brasília), e posta o que estiver na hora:
+    #   - o post do dia (a partir das 11h30): carro, dica quinzenal, data comemorativa ou descanso (domingo);
+    #   - os extras marcados em programados.json (dicas, stories, promoções), no horário de cada um.
+    # Se não houver nada pendente, termina em segundos. Vários horários = não depende da pontualidade do GitHub.
+    # Minutos 7 e 37 (e não 0 e 30) porque o GitHub fica sobrecarregado e descarta execuções na hora cheia.
+    - cron: "7,37 13-23 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -14,7 +15,7 @@ on:
         type: boolean
         default: false
       data:
-        description: "Testar outra data (AAAA-MM-DD). Com data preenchida, sempre só simula."
+        description: "Testar o post do dia de outra data (AAAA-MM-DD). Com data preenchida, sempre só simula."
         type: string
         default: ""
 
@@ -38,28 +39,35 @@ jobs:
         with:
           ref: main  # sempre a versão mais nova (inclui o histórico salvo por uma execução anterior)
 
+      - name: Tem algo para postar agora?
+        id: pend
+        run: python3 pendencias.py
+
       - uses: actions/setup-python@v6
+        if: steps.pend.outputs.tem == '1'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Instalar dependências
+        if: steps.pend.outputs.tem == '1'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-montserrat
           pip install -q -r requirements.txt
 
-      - name: Preparar post do dia
+      - name: Preparar artes e legendas
+        if: steps.pend.outputs.tem == '1'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python rodar.py preparar
 
       - name: Hospedar imagens (branch midia)
-        if: hashFiles('publicar/plano.json') != ''
+        if: steps.pend.outputs.tem == '1' && hashFiles('publicar/plano.json') != ''
         run: |
           set -e
           DEST="$RUNNER_TEMP/midia"
           mkdir -p "$DEST/${{ github.run_id }}"
-          cp publicar/*.jpg "$DEST/${{ github.run_id }}/"
+          cp -r publicar/. "$DEST/${{ github.run_id }}/"
           cd "$DEST"
           git init -q -b midia
           git config user.name "delta-bot"
@@ -69,7 +77,7 @@ jobs:
           sleep 20
 
       - name: Publicar
-        if: hashFiles('publicar/plano.json') != ''
+        if: steps.pend.outputs.tem == '1' && hashFiles('publicar/plano.json') != ''
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -78,13 +86,17 @@ jobs:
         run: python rodar.py publicar
 
       - name: Salvar histórico
-        if: hashFiles('publicar/plano.json') != '' && env.SIMULAR == '0'
+        # always(): grava o que deu certo mesmo se algum item falhou
+        if: always() && steps.pend.outputs.tem == '1' && env.SIMULAR == '0'
         run: |
           git config user.name "delta-bot"
           git config user.email "delta-bot@users.noreply.github.com"
           git add estado.json
-          git diff --cached --quiet || git commit -qm "post $(date +%F)"
-          git push -q
+          if ! git diff --cached --quiet; then
+            git commit -qm "robô $(TZ=America/Sao_Paulo date '+%F %H:%M')"
+            git pull -q --rebase origin main
+            git push -q
+          fi
 
       - name: Guardar artes geradas
         if: always() && hashFiles('publicar/plano.json') != ''
