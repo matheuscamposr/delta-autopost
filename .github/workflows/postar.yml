@@ -5,6 +5,8 @@ on:
     # 14:30 UTC = 11:30 em Brasília, todos os dias.
     # O robô decide o conteúdo: carro (prioridade), dica (quarta, a cada 15 dias), data comemorativa ou descanso (domingo).
     - cron: "30 14 * * *"
+    # Reserva: o GitHub às vezes atrasa ou pula o agendamento. Se já postou no dia, este não faz nada.
+    - cron: "0 17 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -33,6 +35,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main  # sempre a versão mais nova (inclui o histórico salvo por uma execução anterior)
 
       - uses: actions/setup-python@v6
         with:
