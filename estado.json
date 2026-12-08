@@ -109,6 +109,15 @@
       "programado": "teste-2026-12-08-story-carro-1",
       "post_id": null,
       "story_id": "17960610864284727"
+    },
+    {
+      "data": "2026-12-08",
+      "tipo": "story_dica",
+      "id": "economia",
+      "extra": true,
+      "programado": "teste-2026-12-08-story-dica",
+      "post_id": null,
+      "story_id": "17900619015421048"
     }
   ],
   "dicas": [
@@ -117,7 +126,8 @@
   "festas": [],
   "extras_feitos": [
     "teste-2026-12-08-dica",
-    "teste-2026-12-08-story-carro-1"
+    "teste-2026-12-08-story-carro-1",
+    "teste-2026-12-08-story-dica"
   ],
   "stories": {
     "5712878": "2026-12-08"
