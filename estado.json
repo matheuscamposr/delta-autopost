@@ -118,6 +118,15 @@
       "programado": "teste-2026-12-08-story-dica",
       "post_id": null,
       "story_id": "17900619015421048"
+    },
+    {
+      "data": "2026-12-08",
+      "tipo": "story_carro",
+      "id": "5853449",
+      "extra": true,
+      "programado": "teste-2026-12-08-story-carro-2",
+      "post_id": null,
+      "story_id": "18002463632828910"
     }
   ],
   "dicas": [
@@ -127,9 +136,11 @@
   "extras_feitos": [
     "teste-2026-12-08-dica",
     "teste-2026-12-08-story-carro-1",
-    "teste-2026-12-08-story-dica"
+    "teste-2026-12-08-story-dica",
+    "teste-2026-12-08-story-carro-2"
   ],
   "stories": {
-    "5712878": "2026-12-08"
+    "5712878": "2026-12-08",
+    "5853449": "2026-12-08"
   }
 }
