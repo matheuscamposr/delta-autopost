@@ -49,9 +49,19 @@ def tipo_do_dia(estado: dict, hoje: date | None = None) -> tuple[str, dict | Non
         return "festa", festa
     if hoje.weekday() in DIAS_DESCANSO:
         return "nada", None
-    if dia_de_dica(hoje):
+    if dia_de_dica(hoje) and not dica_recente(estado, hoje):
         return "dica", proxima_dica(estado)
     return "veiculo", None
+
+
+DIAS_SEM_DICA = 7  # se já saiu dica (inclusive extra programada) nesse intervalo, o dia de dica vira dia de carro
+
+
+def dica_recente(estado: dict, hoje: date) -> bool:
+    for h in estado["historico"]:
+        if h.get("tipo") == "dica" and 0 <= _dias(h["data"], hoje) < DIAS_SEM_DICA:
+            return True
+    return False
 
 
 def proxima_dica(estado: dict) -> dict:

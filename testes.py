@@ -102,6 +102,9 @@ def test_calendario():
     assert agenda.tipo_do_dia(est, date(2026, 12, 16))[0] == "veiculo"     # quarta seguinte: carro
     assert agenda.tipo_do_dia(est, date(2026, 12, 13))[0] == "nada"        # domingo comum
     assert agenda.tipo_do_dia(est, date(2026, 12, 8))[0] == "veiculo"      # terça
+    com_extra = {**est, "historico": [{"data": "2026-12-08", "tipo": "dica", "id": "fipe", "extra": True}]}
+    assert agenda.tipo_do_dia(com_extra, date(2026, 12, 9))[0] == "veiculo"  # dica na véspera: hoje é carro
+    assert agenda.tipo_do_dia(com_extra, date(2026, 12, 23))[0] == "dica"    # 15 dias depois volta a dica
     t, f = agenda.tipo_do_dia(est, date(2027, 5, 9))                       # Dia das Mães (domingo)
     assert t == "festa" and f["tema"] == "maes"
     agenda.registrar_conteudo("festa", "natal-2026", est, "x")
