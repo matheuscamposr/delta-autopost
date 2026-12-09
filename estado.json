@@ -127,10 +127,17 @@
       "programado": "teste-2026-12-08-story-carro-2",
       "post_id": null,
       "story_id": "18002463632828910"
+    },
+    {
+      "data": "2026-12-09",
+      "tipo": "dica",
+      "id": "documentacao",
+      "post_id": "18157987021491130"
     }
   ],
   "dicas": [
-    "fipe"
+    "fipe",
+    "documentacao"
   ],
   "festas": [],
   "extras_feitos": [
