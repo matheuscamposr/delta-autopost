@@ -161,13 +161,21 @@
       "motivo": "nunca_postado",
       "preco": 59900.0,
       "post_id": "18225476089357138"
+    },
+    {
+      "data": "2026-12-12",
+      "tipo": "festa",
+      "id": "bh-2026",
+      "post_id": "18212108935333061"
     }
   ],
   "dicas": [
     "fipe",
     "documentacao"
   ],
-  "festas": [],
+  "festas": [
+    "bh-2026"
+  ],
   "extras_feitos": [
     "teste-2026-12-08-dica",
     "teste-2026-12-08-story-carro-1",
