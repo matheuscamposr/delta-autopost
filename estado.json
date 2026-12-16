@@ -35,6 +35,12 @@
       "preco": 145000.0,
       "titulo": "Volkswagen 8.150 2008/2009",
       "post_id": "18079685006592247"
+    },
+    "5853485": {
+      "data": "2026-12-16",
+      "preco": 53900.0,
+      "titulo": "Volkswagen Gol 2022/2023",
+      "post_id": "18154007488560566"
     }
   },
   "vistos": {
@@ -199,6 +205,14 @@
       "motivo": "novo",
       "preco": 145000.0,
       "post_id": "18079685006592247"
+    },
+    {
+      "data": "2026-12-16",
+      "id": "5853485",
+      "titulo": "Volkswagen Gol",
+      "motivo": "nunca_postado",
+      "preco": 53900.0,
+      "post_id": "18154007488560566"
     }
   ],
   "dicas": [
