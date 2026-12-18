@@ -31,6 +31,14 @@ def bonito(txt: str, curtas_maiusculas: int = 2) -> str:
     return " ".join(out)
 
 
+MIN_FOTOS = 3  # carro com menos fotos reais que isso não é postado (espera a loja colocar as fotos)
+
+
+def foto_do_veiculo(url: str, veiculo_id: str) -> bool:
+    """Foto real fica em .../fotos/<loja>/<id do carro>/...; carro sem foto mostra .../images/emBreve.jpg."""
+    return bool(url) and "/fotos/" in url and f"/{veiculo_id}/" in url and "embreve" not in url.lower()
+
+
 @dataclass
 class Veiculo:
     id: str
@@ -49,6 +57,11 @@ class Veiculo:
     caracteristicas: list[str] = field(default_factory=list)
     opcionais: list[str] = field(default_factory=list)
     descricao: str = ""
+
+    @property
+    def foto_ok(self) -> bool:
+        """A capa é foto de verdade deste carro (e não a imagem 'em breve' do site)."""
+        return foto_do_veiculo(self.foto_capa, self.id)
 
     @property
     def modelo_fmt(self) -> str:
@@ -143,13 +156,14 @@ def _secao(linhas: list[str], titulo: str, fim: set[str]) -> list[str]:
 def detalhar(v: Veiculo) -> Veiculo:
     """Completa o veículo com todas as fotos, opcionais e descrição."""
     soup = _get(v.url)
-    padrao = f"/fotos/"
     fotos = []
     for tag in soup.select("a[href], img[src]"):
         u = tag.get("href") or tag.get("src") or ""
-        if padrao in u and f"/{v.id}/" in u and u not in fotos:
+        if foto_do_veiculo(u, v.id) and u not in fotos:
             fotos.append(u)
-    v.fotos = fotos or [v.foto_capa]
+    if not fotos and v.foto_ok:
+        fotos = [v.foto_capa]
+    v.fotos = fotos  # só fotos reais; nunca a imagem "em breve"
 
     linhas = [l.strip() for l in soup.get_text("\n").split("\n") if l.strip()]
     marcos = {"Características", "Opcionais", "Sobre este Veículo", "Envie sua proposta",

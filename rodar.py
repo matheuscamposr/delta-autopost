@@ -41,7 +41,7 @@ import instagram
 import pendencias
 from arte import gerar_carrossel, story
 from arte_conteudo import gerar_data, gerar_dica, story_dica
-from estoque import Veiculo, detalhar, listar_estoque
+from estoque import MIN_FOTOS, Veiculo, detalhar, listar_estoque
 from legenda import gerar_legenda
 
 BASE = Path(__file__).parent
@@ -111,13 +111,22 @@ def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
         return _item_dica(item, pasta, com_story=False)
 
     estoque = Estoque.lista()
-    esc = agenda.escolher(estoque, estado, hoje())
-    if not esc:
-        dica = agenda.proxima_dica(estado)
-        print(f"Nenhum veículo elegível hoje: posta a dica '{dica['titulo']}' no lugar.")
-        return _item_dica(dica, pasta, com_story=False)
-    v = detalhar(esc.veiculo)
-    print(f"Carro: {v.titulo} {v.ano} {v.preco_fmt} (motivo: {esc.motivo})")
+    sem_foto = [v for v in estoque if not v.foto_ok]
+    if sem_foto:
+        print(f"Sem foto no site (ficam para quando tiverem fotos): {', '.join(v.titulo for v in sem_foto)}")
+    pulados: set = set()
+    while True:
+        esc = agenda.escolher(estoque, estado, hoje(), excluir=pulados)
+        if not esc:
+            dica = agenda.proxima_dica(estado)
+            print(f"Nenhum veículo elegível hoje: posta a dica '{dica['titulo']}' no lugar.")
+            return _item_dica(dica, pasta, com_story=False)
+        v = detalhar(esc.veiculo)
+        if len(v.fotos) >= MIN_FOTOS:
+            break
+        print(f"Pulando {v.titulo} {v.ano}: só {len(v.fotos)} foto(s) real(is) no anúncio (mínimo {MIN_FOTOS})")
+        pulados.add(v.id)
+    print(f"Carro: {v.titulo} {v.ano} {v.preco_fmt} (motivo: {esc.motivo}, {len(v.fotos)} fotos)")
     slides = gerar_carrossel(v, pasta, selo=esc.selo)
     story(v, esc.chamada_story).save(pasta / "story.jpg", "JPEG", quality=92)
     legenda, origem = gerar_legenda(v)
@@ -127,7 +136,9 @@ def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
     print(f"Legenda: {'IA (Claude)' if origem == 'ia' else 'modelo pronto (sem custo)'}")
     return {"tipo": "veiculo", "id": v.id, "veiculo": v.to_dict(), "motivo": esc.motivo, "selo": esc.selo,
             "chamada_story": esc.chamada_story, "slides": [p.name for p in slides], "story": "story.jpg",
-            "legenda": legenda, "estoque": [x.to_dict() for x in estoque]}
+            "legenda": legenda,
+            # pulados por falta de foto não entram como "vistos": continuam sendo novidade depois
+            "estoque": [x.to_dict() for x in estoque if x.id not in pulados]}
 
 
 def _preparar_extra(prog: dict, estado: dict, pasta: Path, ja_escolhidos: set) -> dict | None:

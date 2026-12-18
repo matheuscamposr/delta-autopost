@@ -100,11 +100,14 @@ def _dias(iso: str, hoje: date) -> int:
     return (hoje - datetime.fromisoformat(iso).date()).days
 
 
-def escolher(estoque: list[Veiculo], estado: dict, hoje: date | None = None) -> Escolha | None:
+def escolher(estoque: list[Veiculo], estado: dict, hoje: date | None = None,
+             excluir: set | None = None) -> Escolha | None:
     hoje = hoje or date.today()
+    excluir = excluir or set()
     postados, vistos = estado["postados"], estado["vistos"]
     primeira_execucao = not vistos
-    elegiveis = [v for v in estoque if 0 < v.preco <= PRECO_MAX and v.foto_capa]
+    # sem foto real (imagem "em breve" do site) o carro não entra: espera as fotos
+    elegiveis = [v for v in estoque if 0 < v.preco <= PRECO_MAX and v.foto_ok and v.id not in excluir]
 
     # 1. novidades (aparecem no estoque depois que o robô começou a rodar)
     if not primeira_execucao:
@@ -144,7 +147,7 @@ def escolher_story(estoque: list[Veiculo], estado: dict, hoje: date | None = Non
     excluir = excluir or set()
     st, postados = estado.get("stories", {}), estado["postados"]
     hoje_iso = hoje.isoformat()
-    elegiveis = [v for v in estoque if 0 < v.preco <= PRECO_MAX and v.foto_capa and v.id not in excluir
+    elegiveis = [v for v in estoque if 0 < v.preco <= PRECO_MAX and v.foto_ok and v.id not in excluir
                  and (v.id not in st or _dias(st[v.id], hoje) >= DIAS_STORY)
                  and postados.get(v.id, {}).get("data") != hoje_iso]  # não repete o carro do feed de hoje
     if not elegiveis:
@@ -162,7 +165,8 @@ def registrar_estoque(estoque: list[Veiculo], estado: dict, hoje: date | None = 
     hoje = (hoje or date.today()).isoformat()
     atuais = {v.id for v in estoque}
     for v in estoque:
-        estado["vistos"].setdefault(v.id, hoje)
+        if v.foto_ok:  # carro ainda sem foto continua contando como novidade quando as fotos chegarem
+            estado["vistos"].setdefault(v.id, hoje)
     # vendidos saem da lista de vistos (se voltarem, contam como novidade)
     for vid in list(estado["vistos"]):
         if vid not in atuais:

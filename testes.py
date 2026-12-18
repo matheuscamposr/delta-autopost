@@ -7,10 +7,39 @@ import instagram
 from estoque import Veiculo
 
 
-def carro(id, preco=50000):
+def carro(id, preco=50000, foto=True):
+    capa = f"https://www.autocerto.com/fotos/3010/{id}/1_0001.jpg" if foto else "https://www.autocerto.com/images/emBreve.jpg"
     return Veiculo(id=str(id), marca="FIAT", modelo="TORO", versao="X", ano="2020/2020", km="1",
                    cambio="Manual", combustivel="Flex", cor="Azul", preco=preco,
-                   url="u", foto_capa="f.jpg")
+                   url="u", foto_capa=capa)
+
+
+def test_sem_foto():
+    from estoque import foto_do_veiculo
+    assert foto_do_veiculo("https://www.autocerto.com/fotos/3010/5932591/1_011039.jpg", "5932591")
+    assert not foto_do_veiculo("https://www.autocerto.com/images/emBreve.jpg", "5932591")
+    assert not foto_do_veiculo("https://www.autocerto.com/fotos/3010/111/1.jpg", "5932591")  # foto de outro carro
+    assert not foto_do_veiculo("", "1")
+
+    est = {"postados": {}, "vistos": {"1": "2026-12-17"}, "historico": []}
+    d = date(2026, 12, 18)
+    # carro novo ainda sem foto: não é postado, vai outro
+    estoque = [carro(1), carro(5, foto=False)]
+    e = agenda.escolher(estoque, est, d)
+    assert e.veiculo.id == "1" and e.motivo == "nunca_postado", e
+    # e não vira "visto": quando as fotos chegarem, ainda é NOVIDADE
+    agenda.registrar_post(e, est, "p", d); agenda.registrar_estoque(estoque, est, d)
+    assert "5" not in est["vistos"]
+    e = agenda.escolher([carro(1), carro(5)], est, date(2026, 12, 19))
+    assert e.veiculo.id == "5" and e.motivo == "novo"
+    # só carros sem foto: nenhum elegível (o robô posta dica no lugar)
+    assert agenda.escolher([carro(7, foto=False)], {"postados": {}, "vistos": {}, "historico": []}, d) is None
+    # pulado depois de ver o anúncio (poucas fotos): escolhe o próximo
+    e = agenda.escolher([carro(1), carro(5)], est, date(2026, 12, 19), excluir={"5"})
+    assert e is None or e.veiculo.id != "5"
+    # story de carro também nunca usa carro sem foto
+    assert agenda.escolher_story([carro(8, foto=False)], est, d) is None
+    print("sem foto ok")
 
 
 def test_agenda():
@@ -156,6 +185,7 @@ def test_pendencias():
 
 if __name__ == "__main__":
     test_agenda()
+    test_sem_foto()
     test_api()
     test_calendario()
     test_pendencias()
