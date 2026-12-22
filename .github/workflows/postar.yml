@@ -29,6 +29,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write  # avisos de cadastro com problema
 
 jobs:
   postar:
@@ -97,6 +98,13 @@ jobs:
             git pull -q --rebase origin main
             git push -q
           fi
+
+      - name: Avisar cadastro com problema
+        # abre uma Issue (o GitHub manda por e-mail) quando algum carro fica retido pela conferência
+        if: always() && env.SIMULAR == '0' && hashFiles('aviso.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Corrigir cadastro no site ($(TZ=America/Sao_Paulo date '+%d/%m'))" --body-file aviso.md
 
       - name: Guardar artes geradas
         if: always() && hashFiles('publicar/plano.json') != ''
