@@ -4,9 +4,9 @@ O robô acorda várias vezes por dia e posta o que estiver na hora (ver pendenci
 
 Post do dia (a partir das 11h30, um por dia; ver agenda.py):
   data comemorativa       -> post + story de comemoração (inclusive domingo)
-  quarta, a cada 15 dias  -> carrossel de dica (ou quando não houver carro para postar)
+  segunda, quarta e sexta -> carro do estoque (carrossel + story)
+  terça, quinta e sábado  -> conteúdo para engajar (organico.py) + story com um carro do estoque
   domingo                 -> nada (a não ser data comemorativa)
-  demais dias             -> carro do estoque (carrossel + story)
 
 Extras programados (programados.json), no horário marcado:
   dica         -> carrossel de dica + story da dica      {"dica": "<id da dica>"}
@@ -39,6 +39,7 @@ import agenda
 import conferencia
 import conteudo
 import instagram
+import organico
 import pendencias
 from arte import gerar_carrossel, story
 from arte_conteudo import gerar_data, gerar_dica, story_dica
@@ -103,6 +104,44 @@ def _avisar(estoque: list[Veiculo], retidos: dict, estado: dict) -> None:
         print(f"aviso: não foi possível preparar o aviso ({e})")
 
 
+def _conferir_estoque(estado: dict) -> tuple[list[Veiculo], dict]:
+    """Estoque do site e os carros retidos por cadastro com problema (já deixa o aviso pronto)."""
+    estoque = Estoque.lista()
+    sem_foto = [v for v in estoque if not v.foto_ok]
+    if sem_foto:
+        print(f"Sem foto no site (ficam para quando tiverem fotos): {', '.join(v.titulo for v in sem_foto)}")
+    retidos = conferencia.conferir(estoque, estado, hoje())
+    for x in estoque:
+        if x.id in retidos:
+            print(f"Retido {x.titulo} {x.ano} (ID {x.id}): {'; '.join(retidos[x.id])}")
+    _avisar(estoque, retidos, estado)
+    return estoque, retidos
+
+
+def _item_organico(conteudo_dia: dict, estado: dict, pasta: Path) -> dict:
+    """Post para engajar no feed + um carro do estoque no story."""
+    try:
+        estoque, retidos = _conferir_estoque(estado)
+    except Exception as e:  # site fora do ar não impede o conteúdo que não usa carro
+        print(f"aviso: estoque indisponível ({e})")
+        estoque, retidos = [], {}
+    c, slides, legenda, carros = organico.montar(conteudo_dia, estoque, estado, hoje(), set(retidos))
+    arquivos = organico.salvar(slides, pasta)
+    (pasta / "legenda.txt").write_text(legenda, encoding="utf-8")
+    st = v = None
+    try:
+        v = agenda.escolher_story(estoque, estado, hoje(), set(retidos) | set(carros))
+        if v:
+            story(v, "DESTAQUE DO ESTOQUE").save(pasta / "story.jpg", "JPEG", quality=92)
+            st = "story.jpg"
+            print(f"Story: {v.titulo} {v.ano}")
+    except Exception as e:
+        print(f"aviso: story do carro não gerado ({e})")
+    return {"tipo": "organico", "formato": c["formato"], "id": c["id"], "carros": carros,
+            "slides": [p.name for p in arquivos], "story": st, "story_carro": v.id if st else None,
+            "legenda": legenda}
+
+
 def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
     tipo, item = agenda.tipo_do_dia(estado, hoje())
     print(f"Post do dia {hoje():%d/%m}: {tipo}")
@@ -124,15 +163,16 @@ def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
         print(f"Dica: {item['titulo']}")
         return _item_dica(item, pasta, com_story=False)
 
-    estoque = Estoque.lista()
-    sem_foto = [v for v in estoque if not v.foto_ok]
-    if sem_foto:
-        print(f"Sem foto no site (ficam para quando tiverem fotos): {', '.join(v.titulo for v in sem_foto)}")
-    retidos = conferencia.conferir(estoque, estado, hoje())
-    for x in estoque:
-        if x.id in retidos:
-            print(f"Retido {x.titulo} {x.ano} (ID {x.id}): {'; '.join(retidos[x.id])}")
-    _avisar(estoque, retidos, estado)
+    if tipo == "organico":
+        print(f"Conteúdo: {item['titulo']}")
+        try:
+            return _item_organico(item, estado, pasta)
+        except Exception as e:  # nunca deixa o dia sem post
+            dica = agenda.proxima_dica(estado)
+            print(f"aviso: conteúdo falhou ({e}); posta a dica '{dica['titulo']}' no lugar.")
+            return _item_dica(dica, pasta, com_story=False)
+
+    estoque, retidos = _conferir_estoque(estado)
     pulados: set = set(retidos)
     while True:
         esc = agenda.escolher(estoque, estado, hoje(), excluir=pulados)
@@ -268,6 +308,8 @@ def _registrar(item: dict, estado: dict, post_id: str | None, story_id: str | No
         agenda.registrar_post(esc, estado, post_id, d)
         agenda.registrar_estoque([Veiculo(**x) for x in item["estoque"]], estado, d,
                                  retidos=set(item.get("retidos", [])))
+    elif tipo == "organico":
+        agenda.registrar_organico(item, estado, post_id, story_id, d)
     else:
         agenda.registrar_conteudo(tipo, item["id"], estado, post_id, d)
     estado["historico"] = estado["historico"][-400:]
@@ -303,10 +345,13 @@ def calendario(dias: int = 30) -> int:
         d = hoje() + timedelta(days=i)
         tipo, item = agenda.tipo_do_dia(simul, d)
         desc = {"festa": lambda: item["titulo"], "dica": lambda: item["titulo"],
+                "organico": lambda: f"{item['formato']}: {item['titulo']}",
                 "veiculo": lambda: "carro do estoque", "nada": lambda: "-"}[tipo]()
         print(f"{d:%d/%m} {nomes[d.weekday()]}  {tipo:8} {desc}")
         if tipo in ("festa", "dica"):
             agenda.registrar_conteudo(tipo, item["id"], simul, "sim", d)
+        elif tipo == "organico":
+            agenda.registrar_organico({**item, "carros": []}, simul, "sim", None, d)
     progs = [p for p in pendencias.carregar_programados() if p["id"] not in estado["extras_feitos"]]
     if progs:
         print("\nExtras programados:")

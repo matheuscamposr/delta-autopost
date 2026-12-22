@@ -172,13 +172,19 @@ def test_api():
 def test_calendario():
     est = {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": []}
     assert agenda.tipo_do_dia(est, date(2026, 12, 25))[0] == "festa"       # Natal (sexta)
-    assert agenda.tipo_do_dia(est, date(2026, 12, 9))[0] == "dica"         # quarta (semana par)
-    assert agenda.tipo_do_dia(est, date(2026, 12, 16))[0] == "veiculo"     # quarta seguinte: carro
+    for dia in (21, 23, 28, 30):                                           # segunda e quarta: carro
+        assert agenda.tipo_do_dia(est, date(2026, 12, dia))[0] == "veiculo"
+    for dia in (22, 26, 29):                                               # terça e sábado: conteúdo
+        assert agenda.tipo_do_dia(est, date(2026, 12, dia))[0] == "organico"
     assert agenda.tipo_do_dia(est, date(2026, 12, 13))[0] == "nada"        # domingo comum
-    assert agenda.tipo_do_dia(est, date(2026, 12, 8))[0] == "veiculo"      # terça
-    com_extra = {**est, "historico": [{"data": "2026-12-08", "tipo": "dica", "id": "fipe", "extra": True}]}
-    assert agenda.tipo_do_dia(com_extra, date(2026, 12, 9))[0] == "veiculo"  # dica na véspera: hoje é carro
-    assert agenda.tipo_do_dia(com_extra, date(2026, 12, 23))[0] == "dica"    # 15 dias depois volta a dica
+    import organico
+    quintas = [date(2027, 1, 7), date(2027, 1, 14)]                        # quinta: dica e mito se alternam
+    assert {organico.formato_do_dia(q) for q in quintas} == {"dica", "mito"}
+    q = next(q for q in quintas if organico.formato_do_dia(q) == "dica")
+    assert agenda.tipo_do_dia(est, q)[0] == "dica"
+    com_extra = {**est, "historico": [{"data": "2027-01-05", "tipo": "dica", "id": "fipe", "extra": True}]}
+    t, c = agenda.tipo_do_dia({**com_extra, "historico": [{"data": q.isoformat(), "tipo": "dica"}]}, q)
+    assert t == "organico" and c["formato"] == "mito"                      # já houve dica há pouco: vai mito
     t, f = agenda.tipo_do_dia(est, date(2027, 5, 9))                       # Dia das Mães (domingo)
     assert t == "festa" and f["tema"] == "maes"
     agenda.registrar_conteudo("festa", "natal-2026", est, "x")
@@ -193,6 +199,56 @@ def test_calendario():
     assert len(set(ids[:len(conteudo.DICAS)])) == len(conteudo.DICAS)
     assert ids[len(conteudo.DICAS)] == conteudo.DICAS[0]["id"]
     print("calendario ok")
+
+
+def test_organico():
+    import organico as o
+    import rodar
+    from datetime import timedelta
+    # nunca dois dias seguidos de carro em um ano inteiro
+    est = {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": [], "stories": {}, "organicos": []}
+    ontem, vistos = None, []
+    for i in range(365):
+        d = date(2026, 12, 23) + timedelta(days=i)
+        tipo, c = agenda.tipo_do_dia(est, d)
+        assert not (tipo == ontem == "veiculo"), d
+        ontem = tipo
+        if tipo == "organico":
+            agenda.registrar_organico({**c, "carros": []}, est, "p", None, d)
+            vistos.append((c["formato"], c["id"]))
+        elif tipo in ("festa", "dica"):
+            agenda.registrar_conteudo(tipo, c["id"], est, "p", d)
+    assert {f for f, _ in vistos} == {"isso", "duelo", "mito", "preco", "humor"}
+    for f, lista in o._LISTAS.items():                                     # usa a lista toda antes de repetir
+        ids = [i for g, i in vistos if g == f][:len(lista)]
+        assert len(ids) == len(set(ids)) == len({x["id"] for x in lista}) == len(lista), f
+
+    # duelo: mesmo tipo, modelos diferentes, preço parecido, sem retidos nem repetidos
+    est = {"postados": {}, "vistos": {}, "historico": [], "stories": {}, "organicos": []}
+    d = date(2026, 12, 29)
+    l = [carro(1, 90000), carro(2, 95000, modelo="STRADA"), carro(3, 50000, modelo="SAVEIRO"),
+         carro(4, 92000, modelo="GOL"), carro(5, 91000)]
+    par = o.escolher_duelo(l, est, d, {"5"})
+    assert {v.id for v in par} == {"1", "2"}
+    assert o.escolher_duelo(l, est, d, {"1", "5"}) is None
+    est["organicos"] = [{"data": "2026-12-20", "formato": "duelo", "id": "duelo", "carros": ["1", "2"]}]
+    assert o.escolher_duelo(l, est, d, {"5"}) is None
+    # adivinhe o preço: prefere carro que já teve o post dele
+    est["postados"] = {"3": {"data": "2026-12-01", "preco": 50000}}
+    assert o.escolher_preco(l, est, d).id == "3"
+    # sem carro (ou site fora do ar): posta um "isso ou aquilo", nunca fica sem post
+    c, slides, leg, carros = o.montar(o.proximo("duelo", est), [], est, d)
+    assert c["formato"] == "isso" and len(slides) == 1 and carros == []
+    # todos os conteúdos fixos geram arte e legenda dentro do limite do Instagram
+    for f, lista in o._LISTAS.items():
+        for x in lista:
+            _, slides, leg, _ = o.montar({**x, "formato": f}, [], est, d)
+            assert slides and all(s.size == (1080, 1350) for s in slides) and len(leg) < 2200
+    # registrar: conta como post do dia e guarda o carro do story
+    rodar._registrar({"tipo": "organico", "formato": "isso", "id": "cor", "carros": [], "story_carro": "4"},
+                     est, "p", "s")
+    assert est["historico"][-1]["id"] == "isso:cor" and "4" in est["stories"]
+    print("organico ok")
 
 
 def test_pendencias():
@@ -234,4 +290,5 @@ if __name__ == "__main__":
     test_conferencia()
     test_api()
     test_calendario()
+    test_organico()
     test_pendencias()

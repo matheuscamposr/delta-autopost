@@ -30,31 +30,32 @@ class Escolha:
 
 # ---------------------------------------------------------------- calendário
 # 0=segunda ... 6=domingo
-# Carros são a prioridade. Dica é secundária: só numa quarta-feira a cada 15 dias
-# (semanas pares do ano) ou quando não houver carro para postar.
-DIA_DICA = 2           # quarta-feira
+# Segunda, quarta e sexta: carro. Terça, quinta e sábado: conteúdo para engajar (organico.py),
+# com um carro do estoque no story. Assim o feed nunca fica com um carro atrás do outro.
 DIAS_DESCANSO = {6}    # domingo: só posta se for data comemorativa
 
 
-def dia_de_dica(dia: date) -> bool:
-    return dia.weekday() == DIA_DICA and dia.isocalendar()[1] % 2 == 0
-
-
 def tipo_do_dia(estado: dict, hoje: date | None = None) -> tuple[str, dict | None]:
-    """Retorna ('festa', data) | ('dica', dica) | ('veiculo', None) | ('nada', None)."""
+    """Retorna ('festa', data) | ('dica', dica) | ('organico', item) | ('veiculo', None) | ('nada', None)."""
     import conteudo
+    import organico
     hoje = hoje or date.today()
     festa = conteudo.data_festiva(hoje)
     if festa and festa["id"] not in estado["festas"]:
         return "festa", festa
     if hoje.weekday() in DIAS_DESCANSO:
         return "nada", None
-    if dia_de_dica(hoje) and not dica_recente(estado, hoje):
+    formato = organico.formato_do_dia(hoje)
+    if formato == "dica" and dica_recente(estado, hoje):
+        formato = "mito"
+    if formato == "dica":
         return "dica", proxima_dica(estado)
+    if formato:
+        return "organico", organico.proximo(formato, estado)
     return "veiculo", None
 
 
-DIAS_SEM_DICA = 7  # se já saiu dica (inclusive extra programada) nesse intervalo, o dia de dica vira dia de carro
+DIAS_SEM_DICA = 7  # se já saiu dica (inclusive extra programada) nesse intervalo, o dia de dica vira "mito ou verdade"
 
 
 def dica_recente(estado: dict, hoje: date) -> bool:
@@ -82,12 +83,22 @@ def registrar_conteudo(tipo: str, item_id: str, estado: dict, post_id: str, hoje
     estado["historico"] = estado["historico"][-400:]
 
 
+def registrar_organico(item: dict, estado: dict, post_id: str, story_id: str | None, hoje: date) -> None:
+    d = hoje.isoformat()
+    estado.setdefault("organicos", []).append(
+        {"data": d, "formato": item["formato"], "id": item["id"], "carros": item["carros"]})
+    estado["historico"].append({"data": d, "tipo": "organico", "id": f"{item['formato']}:{item['id']}",
+                                "post_id": post_id})
+    if item.get("story_carro") and story_id:
+        estado["stories"][item["story_carro"]] = d
+
+
 def carregar_estado() -> dict:
     estado = {}
     if ESTADO.exists():
         estado = json.loads(ESTADO.read_text(encoding="utf-8"))
     for k, v in {"postados": {}, "vistos": {}, "historico": [], "dicas": [], "festas": [],
-                 "extras_feitos": [], "stories": {}}.items():
+                 "extras_feitos": [], "stories": {}, "organicos": []}.items():
         estado.setdefault(k, v)
     return estado
 
