@@ -62,7 +62,7 @@ def legenda_ia(v: Veiculo) -> str:
 
 _PERFIS = {
     "caminhao": (["CARGO", "CONSTELLATION", "15.190", "8.160", "1718", "ACCELO", "L-1620", "LS-1634",
-                  "G 380", "SCANIA", "ATEGO", "AXOR", "WORKER", "DELIVERY"],
+                  "G 380", "SCANIA", "ATEGO", "AXOR", "WORKER", "DELIVERY", "2P (DIESEL)"],
                  ["Caminhão pronto pra trabalhar e fazer dinheiro", "Pronto pra rodar e gerar renda"],
                  "#caminhoes"),
     "trator": (["AGRALE", "TRATOR"], ["Força pro campo e pro trabalho pesado"], "#maquinasagricolas"),

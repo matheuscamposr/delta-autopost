@@ -160,12 +160,17 @@ def escolher_story(estoque: list[Veiculo], estado: dict, hoje: date | None = Non
     return random.Random(f"{hoje_iso}-{len(st)}-{len(excluir)}").choice(pool)
 
 
-def registrar_estoque(estoque: list[Veiculo], estado: dict, hoje: date | None = None) -> None:
-    """Guarda o que existe no estoque hoje (para detectar novidades amanhã)."""
+def registrar_estoque(estoque: list[Veiculo], estado: dict, hoje: date | None = None,
+                      retidos: set | None = None) -> None:
+    """Guarda o que existe no estoque hoje (para detectar novidades amanhã).
+
+    `retidos` (cadastro com problema ou poucas fotos) não viram vistos: se eram novidade, continuam sendo.
+    """
+    retidos = retidos or set()
     hoje = (hoje or date.today()).isoformat()
     atuais = {v.id for v in estoque}
     for v in estoque:
-        if v.foto_ok:  # carro ainda sem foto continua contando como novidade quando as fotos chegarem
+        if v.foto_ok and v.id not in retidos:  # carro ainda sem foto continua contando como novidade quando as fotos chegarem
             estado["vistos"].setdefault(v.id, hoje)
     # vendidos saem da lista de vistos (se voltarem, contam como novidade)
     for vid in list(estado["vistos"]):

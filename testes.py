@@ -7,11 +7,56 @@ import instagram
 from estoque import Veiculo
 
 
-def carro(id, preco=50000, foto=True):
+def carro(id, preco=50000, foto=True, **mudancas):
     capa = f"https://www.autocerto.com/fotos/3010/{id}/1_0001.jpg" if foto else "https://www.autocerto.com/images/emBreve.jpg"
-    return Veiculo(id=str(id), marca="FIAT", modelo="TORO", versao="X", ano="2020/2020", km="1",
-                   cambio="Manual", combustivel="Flex", cor="Azul", preco=preco,
-                   url="u", foto_capa=capa)
+    dados = dict(id=str(id), marca="FIAT", modelo="TORO", versao="X", ano="2020/2020", km="80.000",
+                 cambio="Manual", combustivel="Flex", cor="Azul", preco=preco, url="u", foto_capa=capa)
+    return Veiculo(**{**dados, **mudancas})
+
+
+def test_conferencia():
+    import conferencia
+    d = date(2026, 12, 22)
+
+    def erros(postados=None, **m):
+        return " | ".join(conferencia.problemas(carro(1, **m), d, postados))
+    assert erros() == ""
+    caminhao = dict(marca="VOLKSWAGEN", modelo="8.150", versao="E DELIVERY 2P (DIESEL)", ano="2008/2009", preco=145000)
+    assert erros(**caminhao, km="318.912") == ""
+    assert "km alto" in erros(**caminhao, km="3.189.120")  # o erro de 15/12
+    assert "km alto" in erros(km="800.000")
+    assert "km baixo" in erros(km="800")
+    assert erros(ano="2026/2027", km="50") == ""  # quase zero km é normal em carro novo
+    assert "não informado" in erros(km="N/I") and "não informado" in erros(km="")
+    assert "km inválido" in erros(km="80.00")
+    assert "ano" in erros(ano="") and "ano estranho" in erros(ano="2220/2021") and "ano estranho" in erros(ano="2010/2020")
+    assert "falta preencher: câmbio" in erros(cambio="")
+    assert "sem preço" in erros(preco=0) and "preço baixo" in erros(preco=4990)
+    assert "preço caiu" in erros(preco=15000, postados={"1": {"preco": 50000}})
+    assert erros(preco=45000, postados={"1": {"preco": 50000}}) == ""
+
+    # retido: escolhe outro, não vira "visto" (nem perde o registro se já era) e volta como novidade
+    est = {"postados": {}, "vistos": {"1": "2026-12-01", "3": "2026-12-01"}, "historico": []}
+    estoque = [carro(1), carro(9, km="N/I"), carro(3, km="N/I")]
+    ret = conferencia.conferir(estoque, est, d)
+    assert set(ret) == {"9", "3"}
+    assert agenda.escolher(estoque, est, d, excluir=set(ret)).veiculo.id == "1"
+    agenda.registrar_estoque(estoque, est, d, retidos=set(ret))
+    assert "9" not in est["vistos"] and est["vistos"]["3"] == "2026-12-01"
+    assert agenda.escolher([carro(1), carro(9)], est, d).motivo == "novo"
+
+    # aviso: só uma vez por problema; avisa de novo se o problema mudar
+    aviso = conferencia.texto_aviso(estoque, ret, est)
+    assert "ID 9" in aviso and "ID 3" in aviso and "ID 1)" not in aviso
+    assert conferencia.texto_aviso(estoque, ret, est) is None
+    estoque[1] = carro(9, km="9.000.000")
+    aviso = conferencia.texto_aviso(estoque, conferencia.conferir(estoque, est, d), est)
+    assert "ID 9" in aviso and "ID 3" not in aviso
+    assert "sem foto" in conferencia.texto_aviso([carro(4, foto=False)], {}, est)
+
+    with mock.patch.object(conferencia, "liberados", return_value={"9"}):
+        assert set(conferencia.conferir(estoque, est, d)) == {"3"}
+    print("conferencia ok")
 
 
 def test_sem_foto():
@@ -186,6 +231,7 @@ def test_pendencias():
 if __name__ == "__main__":
     test_agenda()
     test_sem_foto()
+    test_conferencia()
     test_api()
     test_calendario()
     test_pendencias()

@@ -36,6 +36,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import agenda
+import conferencia
 import conteudo
 import instagram
 import pendencias
@@ -47,6 +48,7 @@ from legenda import gerar_legenda
 BASE = Path(__file__).parent
 PASTA = BASE / "publicar"
 PLANO = PASTA / "plano.json"
+AVISO = BASE / "aviso.md"  # texto da Issue que o workflow abre quando há cadastro com problema
 
 
 def hoje() -> date:
@@ -89,6 +91,18 @@ def _item_dica(dica: dict, pasta: Path, com_story: bool) -> dict:
             "legenda": legenda}
 
 
+def _avisar(estoque: list[Veiculo], retidos: dict, estado: dict) -> None:
+    """Deixa o aviso pronto para o workflow. Um problema aqui nunca impede o post."""
+    try:
+        texto = conferencia.texto_aviso(estoque, retidos, estado)
+        if texto:
+            AVISO.write_text(texto, encoding="utf-8")
+        if not _simulando():
+            agenda.salvar_estado(estado)
+    except Exception as e:
+        print(f"aviso: não foi possível preparar o aviso ({e})")
+
+
 def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
     tipo, item = agenda.tipo_do_dia(estado, hoje())
     print(f"Post do dia {hoje():%d/%m}: {tipo}")
@@ -114,7 +128,12 @@ def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
     sem_foto = [v for v in estoque if not v.foto_ok]
     if sem_foto:
         print(f"Sem foto no site (ficam para quando tiverem fotos): {', '.join(v.titulo for v in sem_foto)}")
-    pulados: set = set()
+    retidos = conferencia.conferir(estoque, estado, hoje())
+    for x in estoque:
+        if x.id in retidos:
+            print(f"Retido {x.titulo} {x.ano} (ID {x.id}): {'; '.join(retidos[x.id])}")
+    _avisar(estoque, retidos, estado)
+    pulados: set = set(retidos)
     while True:
         esc = agenda.escolher(estoque, estado, hoje(), excluir=pulados)
         if not esc:
@@ -137,8 +156,8 @@ def _preparar_diario(estado: dict, pasta: Path) -> dict | None:
     return {"tipo": "veiculo", "id": v.id, "veiculo": v.to_dict(), "motivo": esc.motivo, "selo": esc.selo,
             "chamada_story": esc.chamada_story, "slides": [p.name for p in slides], "story": "story.jpg",
             "legenda": legenda,
-            # pulados por falta de foto não entram como "vistos": continuam sendo novidade depois
-            "estoque": [x.to_dict() for x in estoque if x.id not in pulados]}
+            # pulados não entram como "vistos": se eram novidade, continuam sendo depois
+            "estoque": [x.to_dict() for x in estoque], "retidos": sorted(pulados)}
 
 
 def _preparar_extra(prog: dict, estado: dict, pasta: Path, ja_escolhidos: set) -> dict | None:
@@ -152,7 +171,8 @@ def _preparar_extra(prog: dict, estado: dict, pasta: Path, ja_escolhidos: set) -
         story_dica(d, prog.get("chamada", "DICA RÁPIDA")).save(pasta / "story.jpg", "JPEG", quality=92)
         item = {"tipo": "story_dica", "id": d["id"], "slides": [], "story": "story.jpg"}
     elif tipo == "story_carro":
-        v = agenda.escolher_story(Estoque.lista(), estado, hoje(), ja_escolhidos)
+        retidos = conferencia.conferir(Estoque.lista(), estado, hoje())
+        v = agenda.escolher_story(Estoque.lista(), estado, hoje(), ja_escolhidos | set(retidos))
         if not v:
             print("  nenhum carro disponível para story")
             return None
@@ -172,6 +192,7 @@ def preparar() -> int:
     if PASTA.exists():
         shutil.rmtree(PASTA)
     PASTA.mkdir()
+    AVISO.unlink(missing_ok=True)
     ag = pendencias.agora()
     teste = bool(os.environ.get("HOJE"))  # teste de data: sempre gera o post do dia daquela data
     itens = []
@@ -245,7 +266,8 @@ def _registrar(item: dict, estado: dict, post_id: str | None, story_id: str | No
         v = Veiculo(**item["veiculo"])
         esc = agenda.Escolha(v, item["motivo"], item["selo"], item["chamada_story"])
         agenda.registrar_post(esc, estado, post_id, d)
-        agenda.registrar_estoque([Veiculo(**x) for x in item["estoque"]], estado, d)
+        agenda.registrar_estoque([Veiculo(**x) for x in item["estoque"]], estado, d,
+                                 retidos=set(item.get("retidos", [])))
     else:
         agenda.registrar_conteudo(tipo, item["id"], estado, post_id, d)
     estado["historico"] = estado["historico"][-400:]

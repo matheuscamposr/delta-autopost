@@ -44,7 +44,11 @@ Nos dias de carro, o robô:
 
 Também ficam de fora automaticamente:
 - carros vendidos (somem do site);
-- caminhões acima de R$ 200 mil (dá para ajustar em `agenda.py`, no `PRECO_MAX`).
+- caminhões acima de R$ 200 mil (dá para ajustar em `agenda.py`, no `PRECO_MAX`);
+- carros com menos de 3 fotos reais no site;
+- carros com **cadastro suspeito**: km absurdo para o ano, km ou outro dado faltando, preço fora do normal ou que caiu mais de 40%.
+
+Quando um carro fica retido, o robô posta outro e abre um aviso na aba **Issues** do repositório (o GitHub manda por e-mail). Corrigiu no site, ele volta sozinho. Se o dado estiver certo mesmo, coloque o ID do carro em `liberados.json`, por exemplo `["1234567"]`. Os limites ficam em `conferencia.py`.
 
 Configurar leva uns 30 a 40 minutos e é feito **uma vez só**.
 
