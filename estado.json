@@ -307,6 +307,12 @@
       "motivo": "novo",
       "preco": 21900.0,
       "post_id": "18073355882619923"
+    },
+    {
+      "data": "2026-12-24",
+      "tipo": "organico",
+      "id": "mito:economia",
+      "post_id": "18137603027308881"
     }
   ],
   "dicas": [
@@ -324,9 +330,17 @@
   ],
   "stories": {
     "5712878": "2026-12-08",
-    "5853449": "2026-12-08"
+    "5853449": "2026-12-08",
+    "5664837": "2026-12-24"
   },
-  "organicos": [],
+  "organicos": [
+    {
+      "data": "2026-12-24",
+      "formato": "mito",
+      "id": "economia",
+      "carros": []
+    }
+  ],
   "avisados": {
     "2394207": "km não informado",
     "5065151": "km não informado"
