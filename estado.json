@@ -313,6 +313,12 @@
       "tipo": "organico",
       "id": "mito:economia",
       "post_id": "18137603027308881"
+    },
+    {
+      "data": "2026-12-25",
+      "tipo": "festa",
+      "id": "natal-2026",
+      "post_id": "18141396238677439"
     }
   ],
   "dicas": [
@@ -320,7 +326,8 @@
     "documentacao"
   ],
   "festas": [
-    "bh-2026"
+    "bh-2026",
+    "natal-2026"
   ],
   "extras_feitos": [
     "teste-2026-12-08-dica",
