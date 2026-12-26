@@ -1,0 +1,23 @@
+{
+  "itens": [
+    {
+      "tipo": "organico",
+      "formato": "preco",
+      "id": "preco",
+      "carros": [
+        "5932591"
+      ],
+      "slides": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg",
+        "04.jpg",
+        "05.jpg"
+      ],
+      "story": "story.jpg",
+      "story_carro": "5379884",
+      "legenda": "🤔 Quanto você acha que custa esse Volkswagen Cross UP 2017/2018?\n\n1️⃣ Comenta seu palpite (sem espiar!)\n2️⃣ Arrasta até o fim para ver a resposta\n3️⃣ Volta e conta se chegou perto 😄\n\n📲 WhatsApp (31) 99812-5528\n📍 BR-040, 3320 - Morada Nova, Contagem/MG\n🌐 deltaveiculosbh.com.br\n\n#carros #apaixonadosporcarros #seminovosbh #contagemmg #deltaveiculos",
+      "pasta": "diario"
+    }
+  ]
+}
