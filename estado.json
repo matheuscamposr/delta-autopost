@@ -77,6 +77,12 @@
       "preco": 21900.0,
       "titulo": "Fiat Uno 2005/2006",
       "post_id": "18073355882619923"
+    },
+    "5944909": {
+      "data": "2026-12-28",
+      "preco": 24900.0,
+      "titulo": "Volkswagen Saveiro 2004/2004",
+      "post_id": "18188012323440183"
     }
   },
   "vistos": {
@@ -329,6 +335,14 @@
     {
       "data": "2026-12-27",
       "tipo": "descanso"
+    },
+    {
+      "data": "2026-12-28",
+      "id": "5944909",
+      "titulo": "Volkswagen Saveiro",
+      "motivo": "nunca_postado",
+      "preco": 24900.0,
+      "post_id": "18188012323440183"
     }
   ],
   "dicas": [
