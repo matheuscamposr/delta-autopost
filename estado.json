@@ -49,10 +49,10 @@
       "post_id": "18145522399714077"
     },
     "5932591": {
-      "data": "2026-12-18",
-      "preco": 63900.0,
+      "data": "2026-12-30",
+      "preco": 61900.0,
       "titulo": "Volkswagen Cross UP 2017/2018",
-      "post_id": "18122836052469861"
+      "post_id": "17944084131122128"
     },
     "5928920": {
       "data": "2026-12-19",
@@ -349,6 +349,14 @@
       "tipo": "organico",
       "id": "duelo:duelo",
       "post_id": "18007736448043203"
+    },
+    {
+      "data": "2026-12-30",
+      "id": "5932591",
+      "titulo": "Volkswagen Cross UP",
+      "motivo": "baixou",
+      "preco": 61900.0,
+      "post_id": "17944084131122128"
     }
   ],
   "dicas": [
