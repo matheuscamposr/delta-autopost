@@ -357,6 +357,12 @@
       "motivo": "baixou",
       "preco": 61900.0,
       "post_id": "17944084131122128"
+    },
+    {
+      "data": "2026-12-31",
+      "tipo": "festa",
+      "id": "reveillon-2026",
+      "post_id": "18244404664319093"
     }
   ],
   "dicas": [
@@ -365,7 +371,8 @@
   ],
   "festas": [
     "bh-2026",
-    "natal-2026"
+    "natal-2026",
+    "reveillon-2026"
   ],
   "extras_feitos": [
     "teste-2026-12-08-dica",
